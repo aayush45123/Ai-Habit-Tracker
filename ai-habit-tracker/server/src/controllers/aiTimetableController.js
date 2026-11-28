@@ -1,6 +1,6 @@
 // server/src/controllers/aiTimetableController.js
 import { completeWithGroq, extractAndParseJSON } from "../utils/aiClient.js";
-import { normalizeTimetableEnums } from "../utils/normalizeTimetableEnums.js";
+import { normalizeTimetableEnums, normalizeDay } from "../utils/normalizeTimetableEnums.js";
 
 const DAYS = [
   "Monday",
@@ -161,7 +161,7 @@ WORKOUT GENERATION RULES:
     parsed.weeklySchedule = DAYS.map((day, index) => {
       const current = parsed.weeklySchedule[index] || {};
       return {
-        day,
+        day: normalizeDay(current.day || day), // normalize lowercase/incorrect day names
         focusArea: current.focusArea || "Training",
         isRestDay: Boolean(current.isRestDay),
         startTime: current.startTime || "07:00",

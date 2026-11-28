@@ -1,18 +1,48 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useRef } from "react";
 import api from "../utils/api";
 
 const AuthContext = createContext(null);
+
+// Access token lifetime in ms (must match server ACCESS_TOKEN_EXPIRY = "15m")
+const ACCESS_TOKEN_MS = 15 * 60 * 1000;
+// Refresh proactively at 13 minutes — 2 minutes before expiry
+const PROACTIVE_REFRESH_MS = 13 * 60 * 1000;
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [token, setToken] = useState(localStorage.getItem("token"));
+  const refreshTimerRef = useRef(null);
 
-  const loadUserAndProfile = async (authToken) => {
+  // Schedule a silent proactive refresh before the access token expires.
+  // This keeps the session alive without the user ever hitting a 401.
+  const scheduleProactiveRefresh = (delayMs = PROACTIVE_REFRESH_MS) => {
+    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+    refreshTimerRef.current = setTimeout(async () => {
+      try {
+        const res = await api.post("/auth/refresh", {});
+        const newToken = res.data?.token;
+        if (newToken) {
+          localStorage.setItem("token", newToken);
+          localStorage.removeItem("refreshToken");
+          api.defaults.headers.common.Authorization = `Bearer ${newToken}`;
+          setToken(newToken);
+          // Schedule next refresh cycle
+          scheduleProactiveRefresh();
+        }
+      } catch {
+        // Silent — the 401 interceptor will handle it if the user makes a request
+      }
+    }, delayMs);
+  };
+
+  const loadUserAndProfile = async () => {
     try {
       setLoading(true);
-      // Fetch current user details
+      // Fetch current user details — if the access token is expired the axios
+      // interceptor will silently refresh it via the HttpOnly refreshToken cookie
+      // before this call even completes. Do NOT call logout() here on failure.
       const userRes = await api.get("/auth/me");
       setUser(userRes.data);
 
@@ -28,9 +58,22 @@ export const AuthProvider = ({ children }) => {
           console.error("Error loading user profile:", profileErr);
         }
       }
+
+      // Start proactive refresh cycle now that we know the user is logged in
+      scheduleProactiveRefresh();
     } catch (err) {
-      console.error("Authentication error loading user:", err);
-      logout();
+      // /auth/me failed even after the interceptor tried to refresh.
+      // The session is genuinely expired — clear state but let the interceptor
+      // handle the redirect (it already calls window.location.href = "/login").
+      console.error("Session could not be restored:", err);
+      setUser(null);
+      setProfile(null);
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      // Only clear localStorage — don't call logout() which fires another API call
+      localStorage.removeItem("token");
+      localStorage.removeItem("refreshToken");
+      localStorage.removeItem("sessionId");
+      setToken(null);
     } finally {
       setLoading(false);
     }
@@ -38,13 +81,17 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     if (token) {
-      loadUserAndProfile(token);
+      loadUserAndProfile();
     } else {
       setUser(null);
       setProfile(null);
       setLoading(false);
     }
-  }, [token]);
+    // Cleanup timer on unmount
+    return () => {
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+    };
+  }, []); // Run once on mount — token from localStorage is the initial signal
 
   const login = (newToken, newSessionId) => {
     localStorage.setItem("token", newToken);
@@ -53,9 +100,12 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem("sessionId", newSessionId);
     }
     setToken(newToken);
+    // After fresh login, schedule proactive refresh at 13 minutes
+    scheduleProactiveRefresh();
   };
 
   const logout = () => {
+    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     const currentSessionId = localStorage.getItem("sessionId");
     const currentToken = localStorage.getItem("token");
 

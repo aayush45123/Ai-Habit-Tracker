@@ -274,7 +274,12 @@ export const createTimetable = async (req, res) => {
     });
   } catch (err) {
     console.error("Create Timetable Error:", err);
-    res.status(500).json({ message: err.message });
+    // Surface Mongoose validation messages to help debug, but not raw stack
+    if (err.name === "ValidationError") {
+      const messages = Object.values(err.errors).map((e) => e.message).join("; ");
+      return res.status(400).json({ message: `Timetable validation failed: ${messages}` });
+    }
+    res.status(500).json({ message: "Failed to create timetable. Please try again." });
   }
 };
 

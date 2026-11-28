@@ -17,14 +17,28 @@ const getClientUrl = () => {
 };
 
 // Helper: Secure cookie configuration
+// Cross-origin (Vercel frontend → Render backend) requires sameSite:"none" + secure:true.
+// Without this, the browser silently drops HttpOnly cookies on cross-site POST requests
+// (refresh, logout) causing the session to expire every 15 minutes.
 const getCookieOptions = (maxAgeMs = 30 * 24 * 60 * 60 * 1000) => {
   const isProduction = process.env.NODE_ENV === "production";
   return {
     httpOnly: true,
-    secure: isProduction, // HTTPS only in production
-    sameSite: isProduction ? "lax" : "lax",
+    secure: isProduction,          // HTTPS only in production
+    sameSite: isProduction ? "none" : "lax", // "none" required for cross-site cookies (Vercel → Render)
     path: "/",
     maxAge: maxAgeMs,
+  };
+};
+
+// Helper: Options for clearing a cookie — must match the Set-Cookie attributes exactly
+const getClearCookieOptions = () => {
+  const isProduction = process.env.NODE_ENV === "production";
+  return {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
+    path: "/",
   };
 };
 
@@ -286,8 +300,8 @@ export const refreshTokens = async (req, res) => {
       await RefreshToken.updateMany({ familyId: storedToken.familyId }, { isRevoked: true });
       user.tokenVersion = (user.tokenVersion || 0) + 1;
       await user.save();
-      res.clearCookie("accessToken");
-      res.clearCookie("refreshToken");
+      res.clearCookie("accessToken", getClearCookieOptions());
+      res.clearCookie("refreshToken", getClearCookieOptions());
       return res.status(403).json({ message: "Security breach detected: session invalidated. Please log in again." });
     }
 
@@ -335,8 +349,8 @@ export const logout = async (req, res) => {
       await RefreshToken.updateMany({ userId: req.user._id }, { isRevoked: true });
     }
 
-    res.clearCookie("accessToken");
-    res.clearCookie("refreshToken");
+    res.clearCookie("accessToken", getClearCookieOptions());
+    res.clearCookie("refreshToken", getClearCookieOptions());
 
     return res.json({ message: "Logged out successfully" });
   } catch (error) {
@@ -420,8 +434,8 @@ export const resetPassword = async (req, res) => {
     // Revoke all refresh tokens for this user
     await RefreshToken.updateMany({ userId: user._id }, { isRevoked: true });
 
-    res.clearCookie("accessToken");
-    res.clearCookie("refreshToken");
+    res.clearCookie("accessToken", getClearCookieOptions());
+    res.clearCookie("refreshToken", getClearCookieOptions());
 
     return res.json({
       message: "Password reset successfully. You can now log in with your new password.",
