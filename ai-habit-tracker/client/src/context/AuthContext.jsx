@@ -99,9 +99,14 @@ export const AuthProvider = ({ children }) => {
     if (newSessionId) {
       localStorage.setItem("sessionId", newSessionId);
     }
+    api.defaults.headers.common.Authorization = `Bearer ${newToken}`;
+    // Set loading synchronously BEFORE updating token/navigating so
+    // ProfileRequiredRoute waits for /profile to load instead of redirecting
+    // an existing user to /profile.
+    setLoading(true);
     setToken(newToken);
-    // After fresh login, schedule proactive refresh at 13 minutes
     scheduleProactiveRefresh();
+    loadUserAndProfile();
   };
 
   const logout = () => {

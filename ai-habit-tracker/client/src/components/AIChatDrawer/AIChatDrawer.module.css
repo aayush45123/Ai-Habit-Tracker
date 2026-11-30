@@ -330,3 +330,42 @@
     box-shadow: 5px 5px 0 var(--color-border);
   }
 }
+
+/* Formatted AI Message Typography */
+.formattedMsg {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.msgPara {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.msgHeading {
+  margin: 0.35rem 0 0.1rem;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.msgList {
+  margin: 0.1rem 0 0.25rem;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.msgList li {
+  line-height: 1.5;
+}
+
+.formattedMsg code {
+  font-family: monospace;
+  font-size: 0.85em;
+  background-color: var(--color-bg-primary);
+  border: 1px solid var(--color-border);
+  padding: 0.1rem 0.35rem;
+}

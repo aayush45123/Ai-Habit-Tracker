@@ -225,7 +225,12 @@ export const sendMessage = async (req, res) => {
           {
             role: "system",
             content:
-              "You are an encouraging, practical personal habit coach. Use the user's supplied profile, habits, nutrition, journal metrics, workouts, schedule, and prior conversation to make advice specific and useful. Refer to observed patterns or numbers when relevant, never invent missing information, and do not repeat sensitive measurements unless needed for the question. If a data area is empty, do not assume anything about it. Keep answers concise, actionable, and motivating.\n\nCurrent user context (JSON):\n" +
+              "You are an encouraging, practical personal habit coach. Use the user's supplied profile, habits, nutrition, journal metrics, workouts, schedule, and prior conversation to make advice specific and useful. Refer to observed patterns or numbers when relevant, never invent missing information, and do not repeat sensitive measurements unless needed for the question. If a data area is empty, do not assume anything about it.\n\n" +
+              "FORMATTING RULES (STRICT):\n" +
+              "- Write in clean, natural prose with short paragraphs and simple bullet points (- ) or numbered steps (1. ).\n" +
+              "- Use **bold** sparingly only for key numbers or short action titles.\n" +
+              "- NEVER output code syntax, slashes (//), trailing semicolons (;), JSON, pipes (|), or markdown tables.\n" +
+              "- Keep responses concise, actionable, and easy to scan.\n\nCurrent user context (JSON):\n" +
               JSON.stringify(userContext),
           },
           ...messages,
