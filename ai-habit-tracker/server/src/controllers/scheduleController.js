@@ -870,9 +870,11 @@ export async function syncWorkoutToSchedule(req, res) {
 
     const d = new Date(date + "T12:00:00Z");
     const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-    const dayOfWeek = dayNames[d.getDay()];
+    const dayOfWeek = dayNames[d.getUTCDay()];
 
-    const timetable = await Timetable.findOne({ userId, isActive: { $ne: false } }).lean();
+    const timetable = await Timetable.findOne({ userId, isActive: { $ne: false } })
+      .sort({ updatedAt: -1 })
+      .lean();
     if (!timetable) {
       return res.status(200).json({
         success: true,
@@ -881,7 +883,12 @@ export async function syncWorkoutToSchedule(req, res) {
       });
     }
 
-    const daySchedule = (timetable.days || []).find((ds) => ds.day === dayOfWeek);
+    const scheduleDays = timetable.weeklySchedule?.length
+      ? timetable.weeklySchedule
+      : timetable.days || [];
+    const daySchedule = scheduleDays.find(
+      (ds) => ds.day?.toLowerCase() === dayOfWeek.toLowerCase(),
+    );
     if (!daySchedule || daySchedule.isRestDay || !daySchedule.exercises || daySchedule.exercises.length === 0) {
       return res.status(200).json({
         success: true,
@@ -902,7 +909,9 @@ export async function syncWorkoutToSchedule(req, res) {
     const startMins = timeToMinutes(startTime);
     const endMins = timeToMinutes(endTime);
 
-    const workoutLog = await WorkoutLog.findOne({ userId, date });
+    const workoutLog = await WorkoutLog.findOne({ userId, date })
+      .sort({ updatedAt: -1 })
+      .lean();
     const isCompleted = workoutLog && workoutLog.status === "completed";
 
     const title = `Workout: ${daySchedule.focusArea || "Training Session"}`;
@@ -914,6 +923,11 @@ export async function syncWorkoutToSchedule(req, res) {
     if (existing) {
       existing.title = title;
       existing.description = description;
+      existing.startTime = startTime;
+      existing.endTime = endTime;
+      existing.startMinutes = startMins;
+      existing.endMinutes = endMins;
+      existing.plannedDurationMinutes = Math.max(30, endMins - startMins);
       existing.status = isCompleted ? "completed" : existing.status;
       await existing.save();
       return res.status(200).json({
@@ -972,7 +986,7 @@ export async function getDailyPlannerUnified(req, res) {
 
     const d = new Date(targetDate + "T12:00:00Z");
     const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-    const dayOfWeek = dayNames[d.getDay()];
+    const dayOfWeek = dayNames[d.getUTCDay()];
 
     const [allEvents, unscheduledTasks, timetable, workoutLog, habits, todayHabitLogs] = await Promise.all([
       ScheduleEvent.find({ userId, date: targetDate }).sort({ startMinutes: 1 }).lean(),
@@ -984,8 +998,8 @@ export async function getDailyPlannerUnified(req, res) {
       })
         .sort({ createdAt: -1 })
         .lean(),
-      Timetable.findOne({ userId, isActive: { $ne: false } }).lean(),
-      WorkoutLog.findOne({ userId, date: targetDate }).lean(),
+      Timetable.findOne({ userId, isActive: { $ne: false } }).sort({ updatedAt: -1 }).lean(),
+      WorkoutLog.findOne({ userId, date: targetDate }).sort({ updatedAt: -1 }).lean(),
       Habit.find({ userId, isArchived: { $ne: true }, isDeleted: { $ne: true } }).lean(),
       HabitLog.find({
         userId,
@@ -1002,15 +1016,23 @@ export async function getDailyPlannerUnified(req, res) {
     const completedTasksCount = dayTasks.filter((t) => t.status === "completed").length;
     const pendingTasksCount = dayTasks.filter((t) => t.status !== "completed").length;
 
-    // Workout status
-    const daySchedule = (timetable?.days || []).find((ds) => ds.day === dayOfWeek);
+    // Workout status (Timetable schema uses `weeklySchedule`; fall back to `days` for legacy docs)
+    const scheduleDays = timetable?.weeklySchedule?.length
+      ? timetable.weeklySchedule
+      : timetable?.days || [];
+    const daySchedule = scheduleDays.find(
+      (ds) => ds.day?.toLowerCase() === dayOfWeek.toLowerCase(),
+    );
+    const hasExercises = !!(daySchedule && !daySchedule.isRestDay && daySchedule.exercises?.length > 0);
     const workoutInfo = {
-      hasWorkoutScheduled: !!(daySchedule && !daySchedule.isRestDay && daySchedule.exercises?.length > 0),
-      isRestDay: !!(daySchedule && daySchedule.isRestDay),
-      focusArea: daySchedule?.focusArea || "Rest & Recovery",
+      hasWorkoutScheduled: hasExercises,
+      isRestDay: !daySchedule || !!daySchedule.isRestDay || !hasExercises,
+      focusArea: daySchedule?.focusArea || (hasExercises ? "Training Session" : "Rest & Recovery"),
       totalExercises: daySchedule?.exercises?.length || 0,
       exercises: daySchedule?.exercises || [],
-      status: workoutLog?.status || (daySchedule?.isRestDay ? "rest" : "pending"),
+      startTime: daySchedule?.startTime || "07:30",
+      endTime: daySchedule?.endTime || "08:30",
+      status: workoutLog?.status || (hasExercises ? "pending" : "rest"),
       isCompleted: workoutLog?.status === "completed",
     };
 
