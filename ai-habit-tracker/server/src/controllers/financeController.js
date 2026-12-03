@@ -214,13 +214,25 @@ export const createTransaction = async (req, res) => {
       }
     }
 
-    const txn = await FinanceTransaction.create({
+    const payload = {
       ...data,
       userId,
       amount: roundMoney(data.amount),
       date: new Date(`${data.date}T12:00:00Z`),
       dateStr: data.date,
-    });
+    };
+
+    let txn;
+    try {
+      txn = await FinanceTransaction.create(payload);
+    } catch (createErr) {
+      if (createErr.code === 11000 && !payload.recurringOccurrenceKey) {
+        await ensureRecurringPartialIndex(true);
+        txn = await FinanceTransaction.create(payload);
+      } else {
+        throw createErr;
+      }
+    }
 
     await applyAccountDelta(userId, txn.accountId, getBalanceDelta(txn));
     invalidateFinanceCache(userId);
@@ -228,6 +240,9 @@ export const createTransaction = async (req, res) => {
     return res.status(201).json({ transaction: txn });
   } catch (err) {
     console.error("Finance createTransaction error:", err.message);
+    if (err.name === "ValidationError") {
+      return res.status(400).json({ message: err.message });
+    }
     return res.status(500).json({ message: "Failed to create transaction" });
   }
 };

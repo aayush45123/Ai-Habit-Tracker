@@ -10,20 +10,24 @@ let recurringIndexChecked = false;
  * if it exists without a partialFilterExpression, since MongoDB compound sparse
  * indexes still index docs where userId is present and recurringOccurrenceKey is null.
  */
-export async function ensureRecurringPartialIndex() {
-  if (recurringIndexChecked) return;
+export async function ensureRecurringPartialIndex(force = false) {
+  if (recurringIndexChecked && !force) return;
   try {
     const indexes = await FinanceTransaction.collection.indexes();
     const legacyIdx = indexes.find(
-      (idx) => idx.name === "userId_1_recurringOccurrenceKey_1" && !idx.partialFilterExpression
+      (idx) =>
+        idx.key &&
+        idx.key.userId === 1 &&
+        idx.key.recurringOccurrenceKey === 1 &&
+        !idx.partialFilterExpression
     );
     if (legacyIdx) {
-      await FinanceTransaction.collection.dropIndex("userId_1_recurringOccurrenceKey_1");
+      await FinanceTransaction.collection.dropIndex(legacyIdx.name);
       await FinanceTransaction.syncIndexes();
     }
     recurringIndexChecked = true;
-  } catch {
-    // Collection may not exist yet; Mongoose will create the partial index on first insert
+  } catch (err) {
+    console.warn("ensureRecurringPartialIndex:", err.message);
   }
 }
 
