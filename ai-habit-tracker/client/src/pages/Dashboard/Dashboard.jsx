@@ -16,6 +16,7 @@ import {
   FiCpu,
 } from "react-icons/fi";
 import { useSocket } from "../../context/SocketContext";
+import { formatCurrency } from "../Finance/financeUtils";
 import styles from "./Dashboard.module.css";
 import { DashboardSkeleton } from "../../components/Skeleton/Skeleton.jsx";
 
@@ -38,6 +39,9 @@ export default function Dashboard() {
   // AI Insights
   const [ai, setAI] = useState(null);
   const [aiLoading, setAILoading] = useState(true);
+
+  // Finance Snapshot Widget
+  const [financeWidget, setFinanceWidget] = useState(null);
 
   // Add Habit Modal
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -73,6 +77,10 @@ export default function Dashboard() {
     fetchUnifiedDashboard();
     fetchAnalytics();
     fetchAIInsights();
+    api
+      .get("/finance/summary-widget")
+      .then((res) => setFinanceWidget(res.data))
+      .catch(() => {});
   }, [fetchHabits, fetchUnifiedDashboard]);
 
   // Real-time dashboard refresh via Socket.IO
@@ -518,6 +526,48 @@ export default function Dashboard() {
 
       {/* ── GAMIFICATION PROGRESSION WIDGET ── */}
       <GamificationWidget />
+
+      {/* ── FINANCIAL SNAPSHOT WIDGET ── */}
+      {financeWidget && (
+        <section
+          className={styles.panel}
+          style={{
+            marginBottom: "1.5rem",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "1rem",
+          }}
+        >
+          <div>
+            <div className={styles.sectionHeader} style={{ marginBottom: "0.35rem" }}>
+              <h3 style={{ margin: 0 }}>Financial Snapshot</h3>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "1.25rem", fontSize: "0.88rem" }}>
+              <span>
+                Balance: <strong>{formatCurrency(financeWidget.totalBalance, financeWidget.currency)}</strong>
+              </span>
+              <span>
+                Monthly Spend: <strong>{formatCurrency(financeWidget.totalExpenses, financeWidget.currency)}</strong>
+              </span>
+              <span>
+                Savings Rate: <strong>{financeWidget.savingsRatePct}%</strong>
+              </span>
+              <span>
+                Health Score: <strong>{financeWidget.healthScore?.score ?? 0}/100</strong>
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            className={styles.secondary}
+            onClick={() => navigate("/finance")}
+          >
+            Open Finance →
+          </button>
+        </section>
+      )}
 
       {/* ── RISK ALERTS & RECOMMENDATIONS ── */}
       <div className={styles.mainGrid}>

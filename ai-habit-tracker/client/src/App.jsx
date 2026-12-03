@@ -34,6 +34,7 @@ const JournalPage    = lazy(() => import("./pages/Journal/JournalPage"));
 const ProgressionPage = lazy(() => import("./pages/Progression/ProgressionPage"));
 const AchievementsPage = lazy(() => import("./pages/Achievements/AchievementsPage"));
 const RewardsPage    = lazy(() => import("./pages/Rewards/RewardsPage"));
+const FinancePage    = lazy(() => import("./pages/Finance/FinancePage"));
 
 import AchievementModal from "./components/AchievementModal/AchievementModal";
 import { useAuth } from "./context/AuthContext";
@@ -122,6 +123,7 @@ function App() {
                 <Route path="/progression" element={<ProgressionPage />} />
                 <Route path="/achievements" element={<AchievementsPage />} />
                 <Route path="/rewards" element={<RewardsPage />} />
+                <Route path="/finance" element={<FinancePage />} />
 
                 {/* ADMIN ONLY */}
                 <Route

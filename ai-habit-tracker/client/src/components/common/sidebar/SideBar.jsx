@@ -1,7 +1,7 @@
 import { memo, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext.jsx";
-import { Dumbbell } from "lucide-react";
+import { Dumbbell, Wallet } from "lucide-react";
 import {
   FiZap,
   FiGrid,
@@ -98,6 +98,7 @@ function Sidebar() {
           {renderNavLink("/schedule", FiClock, "Daily Planner")}
           {renderNavLink("/timetable", Dumbbell, "Fitness")}
           {renderNavLink("/calories", FiActivity, "Calorie Tracker")}
+          {renderNavLink("/finance", Wallet, "Finance")}
           {renderNavLink("/journal", FiBookOpen, "Growth Journal")}
           {renderNavLink("/ai", FiCpu, "AI Coach")}
           {renderNavLink("/analytics", FiTrendingUp, "Analytics & Reports")}

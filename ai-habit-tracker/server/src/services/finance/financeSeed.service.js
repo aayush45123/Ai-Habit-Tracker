@@ -1,0 +1,78 @@
+import FinanceCategory from "../../models/finance/FinanceCategory.js";
+import FinanceAccount from "../../models/finance/FinanceAccount.js";
+import FinanceSettings from "../../models/finance/FinanceSettings.js";
+
+export const DEFAULT_FINANCE_CATEGORIES = [
+  { name: "Food & Dining", type: "expense", subcategories: ["Groceries", "Restaurants", "Coffee", "Delivery"] },
+  { name: "Transportation", type: "expense", subcategories: ["Fuel", "Public Transit", "Ride Share", "Parking"] },
+  { name: "Shopping", type: "expense", subcategories: ["Clothing", "Electronics", "Home Goods", "Personal Care"] },
+  { name: "Healthcare", type: "expense", subcategories: ["Pharmacy", "Doctor", "Fitness & Wellness", "Insurance"] },
+  { name: "Education", type: "expense", subcategories: ["Courses", "Books", "Software", "Certifications"] },
+  { name: "Entertainment", type: "expense", subcategories: ["Streaming", "Movies", "Games", "Events"] },
+  { name: "Housing", type: "expense", subcategories: ["Rent", "Mortgage", "Maintenance", "Furnishing"] },
+  { name: "Utilities", type: "expense", subcategories: ["Electricity", "Internet", "Mobile", "Water & Gas"] },
+  { name: "Travel", type: "expense", subcategories: ["Flights", "Hotels", "Local Transit", "Activities"] },
+  { name: "Investments", type: "expense", subcategories: ["Mutual Funds", "Stocks", "Fixed Deposit", "Retirement"] },
+  { name: "Salary", type: "income", subcategories: ["Base Pay", "Bonus", "Reimbursement"] },
+  { name: "Freelancing", type: "income", subcategories: ["Client Project", "Consulting", "Retainer"] },
+  { name: "Other Income", type: "income", subcategories: ["Dividends", "Interest", "Refund", "Gift"] },
+];
+
+/**
+ * Ensures a user has default categories, a primary account, and settings initialized.
+ * Idempotent and safe to call on first module load.
+ */
+export async function ensureUserFinanceDefaults(userId) {
+  const [catCount, accCount, existingSettings] = await Promise.all([
+    FinanceCategory.countDocuments({ userId }),
+    FinanceAccount.countDocuments({ userId }),
+    FinanceSettings.findOne({ userId }).lean(),
+  ]);
+
+  const ops = [];
+
+  if (catCount === 0) {
+    ops.push(
+      FinanceCategory.insertMany(
+        DEFAULT_FINANCE_CATEGORIES.map((c) => ({
+          userId,
+          name: c.name,
+          type: c.type,
+          subcategories: c.subcategories,
+          isSystem: true,
+        })),
+        { ordered: false }
+      ).catch(() => {})
+    );
+  }
+
+  if (accCount === 0) {
+    ops.push(
+      FinanceAccount.create({
+        userId,
+        name: "Primary Wallet",
+        type: "checking",
+        institution: "Main Account",
+        balance: 0,
+        currency: existingSettings?.currency || "INR",
+        isDefault: true,
+      }).catch(() => {})
+    );
+  }
+
+  if (!existingSettings) {
+    ops.push(
+      FinanceSettings.create({
+        userId,
+        currency: "INR",
+        monthlySavingsTarget: 0,
+        fiscalStartDay: 1,
+        budgetAlertsEnabled: true,
+      }).catch(() => {})
+    );
+  }
+
+  if (ops.length > 0) {
+    await Promise.all(ops);
+  }
+}

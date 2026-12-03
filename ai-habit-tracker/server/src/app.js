@@ -34,6 +34,7 @@ import journalRoutes from "./routes/journalRoutes.js";
 import gamificationRoutes from "./routes/gamificationRoutes.js";
 import activityRoutes from "./routes/activityRoutes.js";
 import visitorRoutes from "./routes/visitorRoutes.js";
+import financeRoutes from "./routes/financeRoutes.js";
 import { seedGamificationData } from "./seeds/gamificationSeed.js";
 
 import { scheduleDailyReminderCron, scheduleWeeklySummaryCron } from "./cron/emailReminder.cron.js";
@@ -139,6 +140,7 @@ app.use("/api/journal", journalRoutes);
 app.use("/api/gamification", gamificationRoutes);
 app.use("/api/activity", activityRoutes);
 app.use("/api/visitors", visitorRoutes);
+app.use("/api/finance", financeRoutes);
 
 /* =======================
    SEED GAMIFICATION CATALOG
