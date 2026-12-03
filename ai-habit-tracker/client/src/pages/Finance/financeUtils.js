@@ -20,7 +20,12 @@ export function formatCurrency(amount, currency = "INR") {
 }
 
 export function getTodayISO() {
+  return getDaysAgoISO(0);
+}
+
+export function getDaysAgoISO(daysAgo = 0) {
   const now = new Date();
+  now.setDate(now.getDate() - Number(daysAgo || 0));
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, "0");
   const d = String(now.getDate()).padStart(2, "0");

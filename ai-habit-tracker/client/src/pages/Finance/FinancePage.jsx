@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import api from "../../utils/api";
-import { getTodayISO } from "./financeUtils";
+import { getTodayISO, getDaysAgoISO } from "./financeUtils";
 import OverviewTab from "./tabs/OverviewTab";
 import TransactionsTab from "./tabs/TransactionsTab";
 import BudgetsTab from "./tabs/BudgetsTab";
@@ -93,12 +93,12 @@ export default function FinancePage() {
 
   const triggerRefresh = () => setRefreshKey((k) => k + 1);
 
-  const openAddModal = () => {
+  const openAddModal = (daysAgo = 0) => {
     const defaultAcc = accounts.find((a) => a.isDefault)?._id || accounts[0]?._id || "";
     setEditingId(null);
     setTxnForm({
       ...EMPTY_TXN,
-      date: getTodayISO(),
+      date: getDaysAgoISO(typeof daysAgo === "number" ? daysAgo : 0),
       accountId: defaultAcc,
     });
     setModalOpen(true);
@@ -172,7 +172,10 @@ export default function FinancePage() {
           </div>
         </div>
         <div className={s.headerActions}>
-          <button type="button" className={s.btnPrimary} onClick={openAddModal}>
+          <button type="button" className={s.btnSecondary} onClick={() => openAddModal(1)}>
+            Log Past Day
+          </button>
+          <button type="button" className={s.btnPrimary} onClick={() => openAddModal(0)}>
             <Plus size={16} /> Add Transaction
           </button>
         </div>
@@ -360,8 +363,36 @@ export default function FinancePage() {
                   </select>
                 </div>
 
-                <div className={s.field}>
-                  <label>Date</label>
+                <div className={`${s.field} ${s.fullSpan}`}>
+                  <label>
+                    Date (supports any past day){" "}
+                    {txnForm.date && txnForm.date < getTodayISO() && (
+                      <span className={s.badge} style={{ marginLeft: 6 }}>
+                        Past-Day Entry
+                      </span>
+                    )}
+                  </label>
+                  <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginBottom: "0.4rem" }}>
+                    {[
+                      { label: "Today", days: 0 },
+                      { label: "Yesterday", days: 1 },
+                      { label: "2 Days Ago", days: 2 },
+                      { label: "7 Days Ago", days: 7 },
+                    ].map((preset) => {
+                      const targetDate = getDaysAgoISO(preset.days);
+                      const active = txnForm.date === targetDate;
+                      return (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          onClick={() => setTxnForm({ ...txnForm, date: targetDate })}
+                          className={active ? `${s.btnPrimary} ${s.btnSmall}` : `${s.btnSecondary} ${s.btnSmall}`}
+                        >
+                          {preset.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                   <input
                     type="date"
                     required
