@@ -1,6 +1,31 @@
 import FinanceCategory from "../../models/finance/FinanceCategory.js";
 import FinanceAccount from "../../models/finance/FinanceAccount.js";
 import FinanceSettings from "../../models/finance/FinanceSettings.js";
+import FinanceTransaction from "../../models/finance/FinanceTransaction.js";
+
+let recurringIndexChecked = false;
+
+/**
+ * Drops the legacy compound sparse index on (userId, recurringOccurrenceKey)
+ * if it exists without a partialFilterExpression, since MongoDB compound sparse
+ * indexes still index docs where userId is present and recurringOccurrenceKey is null.
+ */
+export async function ensureRecurringPartialIndex() {
+  if (recurringIndexChecked) return;
+  try {
+    const indexes = await FinanceTransaction.collection.indexes();
+    const legacyIdx = indexes.find(
+      (idx) => idx.name === "userId_1_recurringOccurrenceKey_1" && !idx.partialFilterExpression
+    );
+    if (legacyIdx) {
+      await FinanceTransaction.collection.dropIndex("userId_1_recurringOccurrenceKey_1");
+      await FinanceTransaction.syncIndexes();
+    }
+    recurringIndexChecked = true;
+  } catch {
+    // Collection may not exist yet; Mongoose will create the partial index on first insert
+  }
+}
 
 export const DEFAULT_FINANCE_CATEGORIES = [
   { name: "Food & Dining", type: "expense", subcategories: ["Groceries", "Restaurants", "Coffee", "Delivery"] },
@@ -23,6 +48,7 @@ export const DEFAULT_FINANCE_CATEGORIES = [
  * Idempotent and safe to call on first module load.
  */
 export async function ensureUserFinanceDefaults(userId) {
+  await ensureRecurringPartialIndex();
   const [catCount, accCount, existingSettings] = await Promise.all([
     FinanceCategory.countDocuments({ userId }),
     FinanceAccount.countDocuments({ userId }),

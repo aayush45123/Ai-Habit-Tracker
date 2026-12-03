@@ -120,7 +120,10 @@ financeTransactionSchema.index({ userId: 1, type: 1, date: -1 });
 financeTransactionSchema.index({ userId: 1, categoryName: 1, date: -1 });
 financeTransactionSchema.index(
   { userId: 1, recurringOccurrenceKey: 1 },
-  { unique: true, sparse: true }
+  {
+    unique: true,
+    partialFilterExpression: { recurringOccurrenceKey: { $type: "string" } },
+  }
 );
 financeTransactionSchema.index(
   { userId: 1, importHash: 1 },

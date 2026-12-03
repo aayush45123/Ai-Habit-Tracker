@@ -7,7 +7,10 @@ import RecurringPayment from "../models/finance/RecurringPayment.js";
 import FinanceGoal from "../models/finance/FinanceGoal.js";
 import FinanceInsight from "../models/finance/FinanceInsight.js";
 import FinanceSettings from "../models/finance/FinanceSettings.js";
-import { ensureUserFinanceDefaults } from "../services/finance/financeSeed.service.js";
+import {
+  ensureUserFinanceDefaults,
+  ensureRecurringPartialIndex,
+} from "../services/finance/financeSeed.service.js";
 import {
   roundMoney,
   advanceDueDate,
@@ -200,6 +203,7 @@ export const listTransactions = async (req, res) => {
 
 export const createTransaction = async (req, res) => {
   try {
+    await ensureRecurringPartialIndex();
     const userId = req.user._id;
     const data = req.body;
 
