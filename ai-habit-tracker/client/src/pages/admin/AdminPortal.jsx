@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from "react";
 import { useNavigate } from "react-router-dom";
-import { FiShield, FiBarChart2, FiUsers, FiActivity, FiCopy, FiHome, FiArrowLeft } from "react-icons/fi";
+import { FiShield, FiBarChart2, FiUsers, FiActivity, FiCopy, FiHome, FiArrowLeft, FiCpu } from "react-icons/fi";
 import styles from "./AdminDashboard.module.css";
 import PageLoader from "../../components/common/PageLoader/PageLoader";
 
@@ -10,6 +10,7 @@ const AdminUsersTab       = lazy(() => import("./tabs/AdminUsersTab"));
 const AdminUserDetailTab  = lazy(() => import("./tabs/AdminUserDetailTab"));
 const AdminActivityTab    = lazy(() => import("./tabs/AdminActivityTab"));
 const AdminTemplates      = lazy(() => import("./AdminTemplates"));
+const AdminAIUsageTab     = lazy(() => import("./tabs/AdminAIUsageTab"));
 
 const TABS = [
   { id: "overview",   label: "Overview",   Icon: FiHome },
@@ -17,6 +18,7 @@ const TABS = [
   { id: "users",      label: "Users",      Icon: FiUsers },
   { id: "activity",   label: "Activity",   Icon: FiActivity },
   { id: "templates",  label: "Templates",  Icon: FiCopy },
+  { id: "ai-usage",   label: "AI Usage",   Icon: FiCpu },
 ];
 
 function getTabFromHash() {
@@ -86,6 +88,8 @@ export default function AdminPortal() {
         return <AdminActivityTab />;
       case "templates":
         return <AdminTemplates />;
+      case "ai-usage":
+        return <AdminAIUsageTab />;
       default:
         return <AdminOverviewTab onNavigate={navigateToTab} />;
     }

@@ -1,0 +1,142 @@
+.panel {
+  background: var(--color-bg-primary, #ffffff);
+  border: 2px solid var(--color-border, #000000);
+  box-shadow: 4px 4px 0 var(--color-border, #000000);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  font-family: var(--font-primary, "Sora", sans-serif);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  border-bottom: 2px solid #e6e6e6;
+  padding-bottom: 0.7rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.btnPrimary,
+.btnSecondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.9rem;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  border: 2px solid #000000;
+  cursor: pointer;
+}
+
+.btnPrimary {
+  background: #000000;
+  color: #ffffff;
+  box-shadow: 3px 3px 0 #555555;
+}
+
+.btnSecondary {
+  background: #ffffff;
+  color: #000000;
+}
+
+.btnPrimary:disabled,
+.btnSecondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.gridTwo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.card {
+  border: 1.5px solid #000000;
+  background: #fafafa;
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #555555;
+}
+
+.list {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.84rem;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.18rem 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  border: 1.5px solid #000000;
+  background: #f5f5f5;
+}
+
+.badgeDark {
+  background: #000000;
+  color: #ffffff;
+}
+
+.input,
+.select {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  font-family: inherit;
+  font-size: 0.85rem;
+  border: 2px solid #000000;
+  background: #ffffff;
+}
+
+.error {
+  padding: 0.75rem 0.9rem;
+  border: 2px solid #991b1b;
+  background: #fef2f2;
+  color: #7f1d1d;
+  font-size: 0.83rem;
+  font-weight: 700;
+}
+
+.empty {
+  padding: 1.25rem;
+  border: 2px dashed #cccccc;
+  text-align: center;
+  font-size: 0.86rem;
+  color: #555555;
+}
+
+@media (max-width: 800px) {
+  .gridTwo {
+    grid-template-columns: 1fr;
+  }
+}

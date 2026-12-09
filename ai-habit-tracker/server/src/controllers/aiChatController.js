@@ -8,6 +8,8 @@ import ScheduleEvent from "../models/ScheduleEvent.js";
 import WorkoutLog from "../models/WorkoutLog.js";
 import { getDaysAgoIST, getTodayIST, normalizeDateIST } from "../utils/getTodayIST.js";
 import { completeWithGroq } from "../utils/aiClient.js";
+import { buildPersonalGrowthContext } from "../services/ai/crossDomainContext.service.js";
+import { checkAIEntitlement } from "../services/ai/aiUsage.service.js";
 
 /* ---------------------------
    GET CHAT HISTORY
@@ -39,12 +41,25 @@ export const sendMessage = async (req, res) => {
       return res.status(400).json({ message: "Message required" });
     }
 
+    // Check AI entitlement (respects Free/Pro quotas when enforcement is enabled)
+    const entitlement = await checkAIEntitlement(userId, "chat");
+    if (!entitlement.allowed) {
+      return res.status(429).json({
+        message: entitlement.reason,
+        upgradeRequired: true,
+        entitlement,
+      });
+    }
+
     // Save user message
     await AIChat.create({
       userId,
       role: "user",
       message,
     });
+
+    // Build unified cross-domain Personal Growth context (Habits, Tasks, Fitness, Nutrition, Finance, Focus, Goals)
+    const unifiedContext = await buildPersonalGrowthContext(userId);
 
     const today = getTodayIST();
     const startDate = getDaysAgoIST(30);
@@ -205,38 +220,52 @@ export const sendMessage = async (req, res) => {
       contextPeriod: { from: startDate, through: today },
     };
 
-    // Get last 10 messages for context
+    // Get last 20 messages; summarize older turns if conversation grows large
     const history = await AIChat.find({ userId })
       .sort({ createdAt: -1 })
-      .limit(10)
+      .limit(20)
       .lean();
 
-    const messages = history
-      .reverse()
-      .map((m) => ({
-        role: m.role === "assistant" ? "assistant" : "user",
-        content: String(m.message || "").slice(0, 2000),
-      }));
+    const orderedHistory = history.reverse();
+    const olderTurns = orderedHistory.length > 10 ? orderedHistory.slice(0, -10) : [];
+    const recentTurns = orderedHistory.slice(-10);
+
+    const historySummary =
+      olderTurns.length > 0
+        ? `Earlier conversation summary (${olderTurns.length} messages): ` +
+          olderTurns
+            .map((m) => `${m.role === "assistant" ? "Coach" : "User"}: ${String(m.message || "").slice(0, 90)}`)
+            .join(" | ")
+        : "";
+
+    const messages = recentTurns.map((m) => ({
+      role: m.role === "assistant" ? "assistant" : "user",
+      content: String(m.message || "").slice(0, 2000),
+    }));
 
     let reply = "";
     try {
       const { content } = await completeWithGroq({
+        userId,
+        requestType: "chat",
         messages: [
           {
             role: "system",
             content:
-              "You are an encouraging, practical personal habit coach. Use the user's supplied profile, habits, nutrition, journal metrics, workouts, schedule, and prior conversation to make advice specific and useful. Refer to observed patterns or numbers when relevant, never invent missing information, and do not repeat sensitive measurements unless needed for the question. If a data area is empty, do not assume anything about it.\n\n" +
+              "You are an encouraging, practical AI Personal Growth Coach. Use the user's supplied cross-domain metrics (habits, productivity/tasks, focus sessions, fitness, nutrition, finance, journal, goals) and conversation history to give specific, structured advice. Refer to observed numbers when relevant, never invent missing information, and do not repeat sensitive measurements unless needed.\n\n" +
               "FORMATTING RULES (STRICT):\n" +
               "- Write in clean, natural prose with short paragraphs and simple bullet points (- ) or numbered steps (1. ).\n" +
               "- Use **bold** sparingly only for key numbers or short action titles.\n" +
               "- NEVER output code syntax, slashes (//), trailing semicolons (;), JSON, pipes (|), or markdown tables.\n" +
-              "- Keep responses concise, actionable, and easy to scan.\n\nCurrent user context (JSON):\n" +
-              JSON.stringify(userContext),
+              "- Keep responses concise, actionable, and easy to scan.\n\n" +
+              (historySummary ? `${historySummary}\n\n` : "") +
+              "Unified Personal Growth Context (JSON):\n" +
+              JSON.stringify(unifiedContext),
           },
           ...messages,
         ],
         temperature: 0.4,
-        max_tokens: 600,
+        max_tokens: 700,
       });
       reply = content;
     } catch (groqErr) {

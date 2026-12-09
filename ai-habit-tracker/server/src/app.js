@@ -35,7 +35,10 @@ import gamificationRoutes from "./routes/gamificationRoutes.js";
 import activityRoutes from "./routes/activityRoutes.js";
 import visitorRoutes from "./routes/visitorRoutes.js";
 import financeRoutes from "./routes/financeRoutes.js";
+import aiOsRoutes from "./routes/aiOsRoutes.js";
 import { seedGamificationData } from "./seeds/gamificationSeed.js";
+import User from "./models/User.js";
+import { generateWeeklyReview } from "./services/ai/personalGrowthAI.service.js";
 
 import { scheduleDailyReminderCron, scheduleWeeklySummaryCron } from "./cron/emailReminder.cron.js";
 import { checkAndResetMissedStreaks } from "./controllers/habitController.js";
@@ -141,6 +144,7 @@ app.use("/api/gamification", gamificationRoutes);
 app.use("/api/activity", activityRoutes);
 app.use("/api/visitors", visitorRoutes);
 app.use("/api/finance", financeRoutes);
+app.use("/api/ai-os", aiOsRoutes);
 
 /* =======================
    SEED GAMIFICATION CATALOG
@@ -186,6 +190,25 @@ if (process.env.NODE_ENV !== "test") {
   ======================= */
   scheduleDailyReminderCron();
   scheduleWeeklySummaryCron();
+
+  // Automated Weekly AI Review generation every Sunday at 21:00 IST
+  cron.schedule(
+    "0 21 * * 0",
+    async () => {
+      try {
+        const activeUsers = await User.find({ isActive: { $ne: false } })
+          .select("_id")
+          .limit(200)
+          .lean();
+        for (const u of activeUsers) {
+          await generateWeeklyReview(u._id, { isAuto: true, forceRefresh: false }).catch(() => {});
+        }
+      } catch (err) {
+        console.error("Weekly AI Review cron failed:", err.message);
+      }
+    },
+    { timezone: "Asia/Kolkata" }
+  );
 }
 
 /* =======================

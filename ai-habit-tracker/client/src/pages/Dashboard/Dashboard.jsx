@@ -17,6 +17,7 @@ import {
 } from "react-icons/fi";
 import { useSocket } from "../../context/SocketContext";
 import { formatCurrency } from "../Finance/financeUtils";
+import LifeCoachWidget from "../../components/AIIntelligence/LifeCoachWidget";
 import styles from "./Dashboard.module.css";
 import { DashboardSkeleton } from "../../components/Skeleton/Skeleton.jsx";
 
@@ -526,6 +527,9 @@ export default function Dashboard() {
 
       {/* ── GAMIFICATION PROGRESSION WIDGET ── */}
       <GamificationWidget />
+
+      {/* ── AI PERSONAL LIFE COACH ── */}
+      <LifeCoachWidget />
 
       {/* ── FINANCIAL SNAPSHOT WIDGET ── */}
       {financeWidget && (

@@ -23,6 +23,7 @@ import DailyTimelineView from "../../components/TimeSchedule/DailyTimelineView";
 import WeeklyGridView from "../../components/TimeSchedule/WeeklyGridView";
 import MonthlyCalendarView from "../../components/TimeSchedule/MonthlyCalendarView";
 import EventModal from "../../components/TimeSchedule/EventModal";
+import LifePlannerPanel from "../../components/AIIntelligence/LifePlannerPanel";
 import PresetModal from "../../components/TimeSchedule/PresetModal";
 import CloneDayModal from "../../components/TimeSchedule/CloneDayModal";
 import LiveReminderBanner from "../../components/TimeSchedule/LiveReminderBanner";
@@ -1027,6 +1028,8 @@ export default function TimeSchedulePage() {
         onCloneDay={handleCloneDay}
         currentSelectedDate={selectedDate}
       />
+
+      <LifePlannerPanel onApplied={() => fetchDayData(selectedDate)} />
     </div>
   );
 }

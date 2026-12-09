@@ -22,6 +22,7 @@ import AIImprovements from "../../components/AIImprovements/AIImprovements";
 import AITimetableGenerator from "../../components/AITimetableGenerator/AITimetableGenerator";
 import TimetableCheckpointPanel from "../../components/TimetableCheckpointPanel/TimetableCheckpointPanel";
 import TimetableAnalyticsPanel from "../../components/TimetableAnalyticsPanel/TimetableAnalyticsPanel";
+import FitnessIntelligencePanel from "../../components/AIIntelligence/FitnessIntelligencePanel";
 import { Skeleton } from "../../components/Skeleton/Skeleton.jsx";
 
 function formatLocalDate(date) {
@@ -1138,10 +1139,13 @@ export default function TimetablePage() {
 
           {/* TAB 4: TRENDS (Monochrome Recharts Analytics) */}
           {activeTab === "trends" && (
-            <TimetableAnalyticsPanel
-              analytics={workoutAnalytics}
-              loading={logLoading}
-            />
+            <>
+              <TimetableAnalyticsPanel
+                analytics={workoutAnalytics}
+                loading={logLoading}
+              />
+              <FitnessIntelligencePanel />
+            </>
           )}
         </>
       )}

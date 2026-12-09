@@ -15,6 +15,9 @@ import {
 
 // Recharts only downloaded when Analytics is visited
 const AnalyticsCharts = lazy(() => import("./AnalyticsCharts.jsx"));
+const GrowthIntelligencePanel = lazy(() =>
+  import("../../components/AIIntelligence/GrowthIntelligencePanel.jsx")
+);
 
 function ChartSkeleton({ height = "220px" }) {
   return <Skeleton height={height} width="100%" variant="rect" style={{ flex: 1 }} />;
@@ -425,6 +428,11 @@ export default function AnalyticsPage() {
           {" "}— you complete the most habits on this day.
         </span>
       </div>
+
+      {/* ── AI GROWTH INTELLIGENCE & WEEKLY REVIEW ── */}
+      <Suspense fallback={<ChartSkeleton height="260px" />}>
+        <GrowthIntelligencePanel />
+      </Suspense>
     </div>
   );
 }

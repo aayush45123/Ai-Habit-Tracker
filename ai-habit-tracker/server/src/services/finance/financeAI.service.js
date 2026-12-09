@@ -68,6 +68,8 @@ Return ONLY valid JSON:
   let parsed = null;
   try {
     const { content } = await completeWithGroq({
+      userId,
+      requestType: "finance_intelligence",
       messages: [
         { role: "system", content: "You are a financial intelligence engine. Output valid JSON only." },
         { role: "user", content: prompt },
@@ -135,6 +137,8 @@ export async function answerFinancialQuestion(userId, question) {
   let answer = "";
   try {
     const { content } = await completeWithGroq({
+      userId,
+      requestType: "finance_intelligence",
       messages: [
         {
           role: "system",
