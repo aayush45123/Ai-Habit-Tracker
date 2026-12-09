@@ -95,6 +95,7 @@ function Sidebar() {
         <nav className={styles.nav}>
           {renderNavLink("/dashboard", FiGrid, "Overview")}
           {renderNavLink("/add", FiPlusCircle, "Habits & Goals")}
+          {renderNavLink("/challenge", FiTarget, "21-Day Challenge")}
           {renderNavLink("/schedule", FiClock, "Daily Planner")}
           {renderNavLink("/timetable", Dumbbell, "Fitness")}
           {renderNavLink("/calories", FiActivity, "Calorie Tracker")}
